@@ -1,0 +1,163 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b1230"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LIFE OS</title>
+<meta name="claude:search" content="LIFE OS, aplikasi manajemen kehidupan pribadi berbahasa Indonesia: tujuan, tugas, kebiasaan, basket, belajar, proyek, keuangan, dan jurnal. Tampilan navy dengan aksen ungu, data dimulai kosong.">
+<style>
+:root{--bg:#0b1230;--card:#151e45;--tx:#f1f2fa;--mu:#a6adcf;--ln:#2b366b;--g:linear-gradient(100deg,#7c3aed,#c0269a);color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+:root[data-t=light]{--bg:#f3f4fb;--card:#fff;--tx:#141a3a;--mu:#596089;--ln:#dcdff0;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,sans-serif}
+nav{position:fixed;top:0;bottom:0;left:0;width:220px;padding:calc(14px + env(safe-area-inset-top)) 10px;background:var(--card);border-right:1px solid var(--ln);overflow:auto;z-index:3}
+nav b{display:block;font-size:22px;padding:0 10px 12px}nav a{display:block;padding:9px 10px;border-radius:9px;color:var(--mu);text-decoration:none}nav a.on{background:var(--g);color:#fff}
+main{margin-left:220px;padding:20px;max-width:1100px}#m{display:none}h1{font-size:25px;margin:6px 0 14px}h2{font-size:17px;margin:22px 0 8px}
+.c{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:13px;margin-bottom:9px;overflow-wrap:anywhere}.gr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}.gr .c{margin:0}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}.mu{color:var(--mu);font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:9px;border:1px solid var(--ln);background:var(--bg);padding:7px 11px;max-width:100%}button{cursor:pointer}.p{background:var(--g);color:#fff;border:0}.on{border-color:#c0269a}
+:focus-visible{outline:2px solid #e879f9}input[type=checkbox]{width:20px;height:20px}
+dialog{color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:14px;width:min(520px,94vw)}dialog label{display:block;margin:9px 0;font-size:13px}dialog label>*{display:block;width:100%;margin-top:3px}::backdrop{background:#0009}
+.ring{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#c0269a calc(var(--v)*1%),var(--ln) 0)}.ring span{width:74px;height:74px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700}
+.bar{height:6px;background:var(--ln);border-radius:4px;margin:6px 0}.bar i{display:block;height:100%;background:var(--g);border-radius:4px}
+.ch{display:flex;gap:4px;align-items:flex-end;height:130px;overflow-x:auto}.ch div{flex:1;min-width:34px;text-align:center;font-size:11px;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.ch i{background:var(--g);border-radius:5px 5px 0 0}
+@media(max-width:760px){nav{transform:translateX(-101%);transition:.2s}nav.open{transform:none}main{margin:0;padding:14px}#m{display:inline-block}}
+</style>
+<nav></nav><main><button id="m">☰ Menu</button><div id="v"></div></main><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s),K='lifeos1';
+const PAGES=['Dashboard','Tujuan Hidup Saya','Pelacak Tujuan','Perencana Harian','Pelacak Kebiasaan','Performa Basket','Pusat Pembelajaran','Bisnis & Proyek','Manajemen Keuangan','Jurnal Pribadi','Analisis & Laporan','Pengaturan'];
+const CATS=['Karier Basket','Bisnis Digital & Pendapatan Pasif','Bahasa & Komunikasi','Kecerdasan Finansial','Kebugaran Fisik & Performa Atletik','Bisnis Keluarga','Hubungan Pribadi','Manajemen Waktu','Kepemimpinan & Kecerdasan Sosial','Kekuatan Mental & Kemandirian'];
+const SK=['Ball handling','Shooting','Finishing','Passing','Footwork','Defense','Rebounding','Basketball IQ'],PER=['Harian','Mingguan','Bulanan','Tahunan','Seumur Hidup'];
+const blank=()=>({d:{},set:{name:'',theme:'dark',cat:[],tcat:[],hcat:[],fcat:[],skill:[],hide:[],notif:false}});
+let S=blank(),ok=true,tab={},q='',from='',to='';
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(blank(),JSON.parse(r))}catch(e){ok=false}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));ok=true}catch(e){ok=false;alertBox('Gagal menyimpan. Ekspor data Anda sekarang.')}};
+const L=t=>S.d[t]||(S.d[t]=[]),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const iso=(d=new Date)=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),ago=n=>iso(new Date(Date.now()-n*864e5)),today=()=>iso();
+const gl=()=>L('goal').map(g=>[g.id,g.nama]);
+// F: "key|Label|type|options"  (* = wajib)
+const F={
+goal:['nama|Nama tujuan*','desk|Deskripsi|area','kat|Kategori|sel|cat','per|Periode|sel|'+PER,'parent|Mendukung tujuan|goal','spes|Tujuan spesifik|area','ind|Indikator terukur','target|Target angka|number','nilai|Hasil terukur saat ini|number','sat|Satuan','layak|Kelayakan|area','rel|Relevansi|area','mulai|Tanggal mulai|date','tgl|Tenggat|date','pri|Prioritas|sel|Tinggi,Sedang,Rendah','status|Status|sel|Belum mulai,Berjalan,Selesai,Tertunda','est|Estimasi perkembangan % (jika tanpa angka/tahapan)|number','tahap|Tahapan (satu per baris, awali "x " jika selesai)|area','cat|Catatan|area','arsip|Diarsipkan|sel|Tidak,Ya'],
+task:['nama|Tugas*','tgl|Tanggal*|date','jam|Jam|time','dur|Estimasi menit|number','pri|Prioritas|sel|Tinggi,Sedang,Rendah','tenggat|Tenggat|date','kat|Kategori|sel|tcat','goal|Tujuan terkait|goal','top|Termasuk 3 tugas terpenting|sel|Tidak,Ya'],
+habit:['nama|Kebiasaan*','kat|Kategori|sel|hcat','frek|Target hari per minggu (1-7)*|number','jam|Jam pengingat|time'],
+train:['tgl|Tanggal*|date','jenis|Jenis latihan*','dur|Durasi (menit)|number','fokus|Fokus','int|Intensitas|sel|Ringan,Sedang,Berat','cat|Catatan|area'],
+skill:['tgl|Tanggal*|date','nama|Keterampilan|sel|skill','skor|Penilaian 1-10*|number','cat|Catatan|area'],
+shot:['tgl|Tanggal*|date','nama|Jenis tembakan*','coba|Percobaan*|number','masuk|Masuk*|number'],
+fisik:['tgl|Tanggal*|date','nama|Ukuran|sel|Vertical jump,Sprint,Kelincahan,Daya tahan,Kekuatan,Pemulihan','nilai|Hasil|number','sat|Satuan (cm, detik, kg)','cat|Catatan|area'],
+match:['tgl|Tanggal*|date','nama|Lawan*','pts|Poin|number','reb|Rebound|number','ast|Assist|number','stl|Steal|number','to|Turnover|number','min|Menit|number','cat|Evaluasi|area'],
+study:['tgl|Tanggal*|date','kat|Bidang|sel|Bahasa Inggris,Bahasa Mandarin,AI & Teknologi','nama|Topik* (mis. IELTS, HSK, Pinyin, Prompt)','dur|Menit|number','skor|Penilaian diri 1-10|number','cat|Catatan|area'],
+materi:['nama|Materi / langkah peta belajar*','kat|Bidang|sel|Bahasa Inggris,Bahasa Mandarin,AI & Teknologi','urut|Urutan|number','link|Sumber / tautan','status|Status|sel|Rencana,Dipelajari,Selesai'],
+idea:['nama|Nama ide*','masalah|Masalah|area','target|Target pelanggan','solusi|Solusi|area','model|Model bisnis','cat|Catatan|area','status|Status|sel|Ide,Validasi,Berjalan,Dihentikan'],
+project:['nama|Nama proyek*','desk|Deskripsi|area','tahap|Tahapan (awali "x " jika selesai)|area','tugas|Tugas (awali "x " jika selesai)|area','tgl|Tenggat|date','angg|Anggaran|number'],
+biz:['tgl|Tanggal*|date','nama|Keterangan / proyek*','jenis|Jenis|sel|Pendapatan,Pengeluaran','jml|Jumlah (Rp)*|number','ulang|Berulang|sel|Tidak,Ya'],
+family:['tgl|Tanggal*|date','jenis|Jenis|sel|Penjualan,Persediaan,Operasional,Pemasaran,Pengembangan','nama|Keterangan*','jml|Nilai / jumlah|number','cat|Catatan|area'],
+trx:['tgl|Tanggal*|date','jenis|Jenis|sel|Pemasukan,Pengeluaran,Tabungan','kat|Kategori|sel|fcat','jml|Jumlah (Rp)*|number','nama|Catatan'],
+budget:['kat|Kategori|sel|fcat','jml|Anggaran per bulan (Rp)*|number'],
+fgoal:['nama|Target keuangan*','target|Target (Rp)*|number','kini|Terkumpul (Rp)|number','tgl|Tenggat|date'],
+journal:['tgl|Tanggal*|date','jenis|Jenis|sel|Harian,Mingguan,Bulanan,Catatan,Nilai hidup,Pelajaran','nama|Judul*','cat|Tulis bebas|area']};
+const N={goal:'tujuan',task:'tugas',habit:'kebiasaan',train:'latihan',skill:'penilaian keterampilan',shot:'statistik shooting',fisik:'data fisik',match:'pertandingan',study:'sesi belajar',materi:'materi',idea:'ide bisnis',project:'proyek',biz:'catatan pendapatan',family:'catatan bisnis keluarga',trx:'transaksi',budget:'anggaran',fgoal:'target keuangan',journal:'jurnal'};
+const opts=o=>o==='cat'?[...CATS,...S.set.cat]:o==='skill'?[...SK,...S.set.skill]:/^[tfh]cat$/.test(o)?['Umum',...S.set[o]]:o.split(',');
+const dlg=$('dialog');
+function alertBox(m,yes){dlg.innerHTML=`<p>${esc(m)}</p><div class="row">${yes?'<button class="p" id="y">Ya, lanjutkan</button>':''}<button id="n">${yes?'Batal':'Tutup'}</button></div>`;dlg.open||dlg.showModal();$('#n').onclick=()=>dlg.close();if(yes)$('#y').onclick=()=>{dlg.close();yes()}}
+function form(t,id,pre={}){const o=L(t).find(x=>x.id===id)||{tgl:t==='goal'||t==='project'||t==='fgoal'?'':today(),...pre};
+dlg.innerHTML=`<form><h2>${id?'Edit':'Tambah'} ${N[t]}</h2>`+F[t].map(f=>{let[k,l,y='text',p='']=f.split('|');const v=esc(o[k]),req=l.includes('*')?'required':'';let h;
+if(y==='area')h=`<textarea name="${k}" rows="3">${v}</textarea>`;
+else if(y==='sel'||y==='goal'){const a=y==='goal'?[['','Tidak ada'],...gl().filter(g=>g[0]!==id)]:opts(p).map(x=>[x,x]);h=`<select name="${k}">${a.map(([a,b])=>`<option value="${esc(a)}" ${a==o[k]?'selected':''}>${esc(b)}</option>`).join('')}</select>`}
+else h=`<input name="${k}" type="${y}" value="${v}" ${y==='number'?'min="0" step="any"':''} ${req}>`;
+return`<label>${l}${h}</label>`}).join('')+'<div class="row"><button class="p">Simpan</button><button type="button" id="n">Batal</button></div></form>';
+dlg.showModal();$('#n').onclick=()=>dlg.close();
+dlg.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));
+let er=t==='shot'&&+v.masuk>+v.coba?'Tembakan masuk tidak boleh melebihi percobaan.':(t==='skill'&&(v.skor<1||v.skor>10))?'Skor harus 1–10.':t==='habit'&&(v.frek<1||v.frek>7)?'Frekuensi harus 1–7.':v.est>100?'Estimasi maksimal 100.':v.mulai&&v.tgl&&v.tgl<v.mulai?'Tenggat tidak boleh sebelum tanggal mulai.':'';
+for(let p=v.parent,i=0;p&&i<99;i++){if(p===id)er='Hubungan tujuan tidak boleh melingkar.';p=L('goal').find(g=>g.id===p)?.parent}
+if(er){let m=e.target.querySelector('.er')||e.target.appendChild(Object.assign(document.createElement('p'),{className:'er'}));m.textContent=er;return}
+if(t==='goal'&&v.status==='Selesai')v.doneAt=o.doneAt||today();if(id)Object.assign(o,v);else L(t).push({...pre,...v,id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),made:today()});save();dlg.close();render()}}
+const lines=s=>(s||'').split('\n').filter(x=>x.trim()),frac=a=>a.length?Math.round(a.filter(x=>/^x /i.test(x.trim())).length/a.length*100):null,avg=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):null;
+function prog(g,seen=new Set){if(seen.has(g.id))return[null];seen.add(g.id);
+if(+g.target>0)return[g.nilai===''||g.nilai==null?null:Math.min(100,Math.round(g.nilai/g.target*100)),'terukur'];
+let s=frac(lines(g.tahap));if(s!=null)return[s,'dari tahapan'];
+const a=[...L('goal').filter(x=>x.parent===g.id).map(x=>prog(x,seen)[0]).filter(x=>x!=null),...L('task').filter(x=>x.goal===g.id).map(x=>x.done?100:0)];
+if(a.length)return[avg(a),'dari aktivitas terkait'];
+if(g.est)return[+g.est,'estimasi'];return g.status==='Selesai'?[100,'status']:[null]}
+const bar=v=>v==null?'':`<div class="bar"><i style="width:${v}%"></i></div>`;
+const empty=t=>`<div class="c mu">Belum ada ${N[t]}. Tambahkan ${N[t]} pertamamu.</div>`;
+const add=(t,pre='')=>`<button class="p" data-a="add" data-t="${t}" data-pre='${pre}'>+ Tambah ${N[t]}</button>`;
+function card(t,o){const ch=(t==='task'||t==='goal')?`<input type="checkbox" aria-label="Selesai" data-a="done" data-t="${t}" data-i="${o.id}" ${o.done||o.status==='Selesai'?'checked':''}>`:'';
+let info=F[t].map(f=>{let[k,l,y]=f.split('|');if(k==='nama'||!o[k]||o[k]==='Tidak')return'';let v=y==='goal'?gl().find(g=>g[0]===o[k])?.[1]:o[k];return v?`${l.replace('*','').split(' (')[0]}: ${esc(v)}`:''}).filter(Boolean);
+let x='';if(t==='goal'){const[p,s]=prog(o);x=`<div class="mu">${p==null?'Belum ada data perkembangan':p+'% ('+s+')'}</div>${bar(p)}`}
+if(t==='shot')x=`<b>${Math.round(o.masuk/o.coba*100)||0}%</b>`;if(t==='project')x=`${bar(frac([...lines(o.tahap),...lines(o.tugas)]))}`;if(t==='fgoal')x=bar(Math.min(100,(o.kini||0)/o.target*100));
+return`<div class="c"><div class="row sp"><div class="row">${ch}<b>${esc(o.nama||o.kat)}</b></div><div class="row">${t==='task'&&!o.done&&o.tgl<=today()?`<button data-a="move" data-i="${o.id}">Ke besok</button>`:''}<button data-a="edit" data-t="${t}" data-i="${o.id}">Edit</button><button data-a="del" data-t="${t}" data-i="${o.id}">Hapus</button></div></div>${x}<details><summary class="mu">Detail</summary><div class="mu" style="white-space:pre-wrap">${info.join('\n')}</div></details></div>`}
+const list=(t,a=L(t))=>a.length?a.map(o=>card(t,o)).join(''):empty(t);
+const sect=(t,a,title)=>`<h2>${title}</h2>${add(t)}<div style="margin-top:8px">${list(t,a)}</div>`;
+const tabs=(k,a)=>`<div class="row">${a.map(x=>`<button class="${(tab[k]||a[0])===x?'p':''}" data-a="tab" data-k="${k}" data-v="${x}">${x}</button>`).join('')}</div>`;
+const chart=(title,d)=>`<div class="c"><b>${title}</b>${d.length?`<div class="ch">${d.slice(-14).map(([l,v])=>{const m=Math.max(...d.map(x=>x[1]),1);return`<div>${Math.round(v*10)/10}<i style="height:${v/m*75}%"></i>${esc(l)}</div>`}).join('')}</div>`:'<div class="mu">Belum ada data.</div>'}</div>`;
+const by=(a,key,val,mean)=>{const m={};a.forEach(x=>(m[key(x)]||=[]).push(val(x)));return Object.keys(m).sort().map(k=>[k,m[k].reduce((s,v)=>s+v,0)/(mean?m[k].length:1)])};
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID'),sum=(a,j)=>a.filter(x=>x.jenis===j).reduce((s,x)=>s+ +x.jml,0);
+const week=()=>[6,5,4,3,2,1,0].map(ago);
+function hstat(h){const log=h.log||{};let s=0,i=log[today()]?0:1;while(log[ago(i)]){s++;i++}
+const days=Math.min(30,Math.floor((new Date(today())-new Date(h.made||today()))/864e5)+1),keys=Object.keys(log).filter(k=>k>ago(days));
+return[s,Math.min(100,Math.round(keys.length/Math.max(1,days*h.frek/7)*100))]}
+function habits(){return L('habit').length?L('habit').map(h=>{const[s,c]=hstat(h);return card('habit',h).replace(/<\/div>$/,`<div class="row">${week().map(d=>`<button class="${h.log?.[d]?'p':''}" data-a="hab" data-i="${h.id}" data-d="${d}">${d.slice(8)}</button>`).join('')}</div><div class="mu">Konsistensi 30 hari: ${c}%. Rentetan: ${s} hari berturut.</div></div>`)}).join(''):empty('habit')}
+const goalStat=a=>avg(a.map(g=>prog(g)[0]).filter(x=>x!=null));
+const ring=v=>`<div class="ring" style="--v:${v||0}"><span>${v==null?'–':v+'%'}</span></div>`;
+const V=[
+()=>{const g=L('goal').filter(x=>x.arsip!=='Ya'),t=L('task').filter(x=>x.tgl===today()),h=L('habit');
+const due=[...g.filter(x=>x.status!=='Selesai'),...L('project'),...L('task').filter(x=>!x.done).map(x=>({...x,tgl:x.tenggat}))].filter(x=>x.tgl>=today()).sort((a,b)=>a.tgl.localeCompare(b.tgl)).slice(0,5);
+const W={'Perkembangan tujuan':`${ring(goalStat(g))}<div class="mu">${g.length?g.length+' tujuan aktif':'Belum ada tujuan.'}</div>`,
+'Ikhtisar tujuan hidup':g.length?by(g,x=>x.kat,()=>1).map(([k,n])=>`<div>${esc(k)}: ${n}</div>`).join(''):'Belum ada tujuan.',
+'Tugas hari ini':t.length?t.map(x=>`<div>${x.done?'✓':'○'} ${esc(x.nama)}</div>`).join(''):'Belum ada tugas.',
+'Prioritas hari ini':t.filter(x=>x.top==='Ya'||x.pri==='Tinggi').map(x=>`<div>${esc(x.nama)}</div>`).join('')||'Belum ada prioritas.',
+'Kebiasaan hari ini':h.length?`${h.filter(x=>x.log?.[today()]).length} dari ${h.length} selesai`:'Belum ada kebiasaan.',
+'Tenggat terdekat':due.map(x=>`<div>${x.tgl}: ${esc(x.nama)}</div>`).join('')||'Belum ada tenggat.',
+'Aktivitas 7 hari':`Tugas selesai: ${L('task').filter(x=>x.done>=ago(6)).length}<br>Latihan: ${L('train').filter(x=>x.tgl>=ago(6)).length}<br>Sesi belajar: ${L('study').filter(x=>x.tgl>=ago(6)).length}`,
+'Pencapaian terbaru':g.filter(x=>x.status==='Selesai').slice(-5).map(x=>`<div>${esc(x.nama)}</div>`).join('')||'Belum ada pencapaian.',
+'Asisten AI':'<b>Belum terhubung.</b> Tidak ada analisis AI di aplikasi ini. Anda bisa menyusun ringkasan, memeriksanya, lalu menyalinnya sendiri ke Claude.<br><button data-a="sum">Susun ringkasan</button>'};
+const rem=S.set.notif?h.filter(x=>x.jam&&x.jam<=new Date().toTimeString().slice(0,5)&&!x.log?.[today()]):[];
+return(rem.length?`<div class="c on">Pengingat: ${rem.map(x=>esc(x.nama)).join(', ')}</div>`:'')+`<div class="row">${add('task')}${add('goal')}${add('journal')}</div><p class="mu">Tampilkan:</p><div class="row">${Object.keys(W).map(k=>`<button class="${S.set.hide.includes(k)?'':'on'}" data-a="hide" data-v="${k}">${k}</button>`).join('')}</div><br><div class="gr">${Object.entries(W).filter(([k])=>!S.set.hide.includes(k)).map(([k,v])=>`<div class="c"><b>${k}</b><div>${v}</div></div>`).join('')}</div>`},
+()=>{const c=tab.gc||'Semua',s=tab.gs||'Prioritas',rank={Tinggi:0,Sedang:1,Rendah:2};let a=L('goal').filter(g=>(g.arsip==='Ya')===!!tab.ar&&(c==='Semua'||g.kat===c)&&JSON.stringify(g).toLowerCase().includes(q));
+a.sort((x,y)=>s==='Tenggat'?(x.tgl||'9').localeCompare(y.tgl||'9'):s==='Perkembangan'?(prog(y)[0]||0)-(prog(x)[0]||0):rank[x.pri]-rank[y.pri]);
+const sel=(k,v,o)=>`<select data-k="${k}">${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+return`<div class="row">${add('goal')}<input id="q" placeholder="Cari, lalu tekan Enter" value="${esc(q)}">${sel('gc',c,['Semua',...opts('cat')])}${sel('gs',s,['Prioritas','Tenggat','Perkembangan'])}<button data-a="arc">${tab.ar?'Lihat aktif':'Lihat arsip'}</button></div><br>${list('goal',a)}`},
+()=>{const p=tab.p||PER[0],a=L('goal').filter(g=>g.per===p&&g.arsip!=='Ya'),t=L('task').filter(x=>x.tgl===today());
+return tabs('p',PER)+`<h2>Tujuan ${p.toLowerCase()}</h2>${ring(goalStat(a))}<p class="mu">Rata-rata tujuan yang punya data. Target angka hanya bergerak dari hasil terukur. Hubungkan periode lewat "Mendukung tujuan".</p>${add('goal',JSON.stringify({per:p}))}<br><br>${list('goal',a)}`+sect('task',t,'Daftar periksa hari ini')},
+()=>{const d=tab.day||today(),t=L('task'),srt=a=>a.sort((x,y)=>(x.jam||'99').localeCompare(y.jam||'99'));
+return`<div class="row">${week().map((_,i)=>{const x=iso(new Date(Date.now()+i*864e5));return`<button class="${x===d?'p':''}" data-a="tab" data-k="day" data-v="${x}">${x.slice(5)} (${t.filter(y=>y.tgl===x).length})</button>`}).join('')}<input type="date" data-k="day" value="${d}"></div><h2>Tiga tugas terpenting</h2>${list('task',t.filter(x=>x.tgl===d&&x.top==='Ya').slice(0,3))}<h2>Jadwal ${d}</h2>${add('task',JSON.stringify({tgl:d}))}<p class="mu">Total estimasi: ${t.filter(x=>x.tgl===d).reduce((s,x)=>s+ +x.dur,0)} menit</p>${list('task',srt(t.filter(x=>x.tgl===d)))}<h2>Belum selesai dari hari lalu</h2>${list('task',t.filter(x=>x.tgl<today()&&!x.done))}`},
+()=>add('habit')+'<p class="mu">Ketuk tanggal untuk menandai. Riwayat lengkap ada di ekspor data.</p>'+habits(),
+()=>{const s=tab.b||'Latihan',m={Latihan:'train',Keterampilan:'skill',Shooting:'shot',Fisik:'fisik',Pertandingan:'match'};let h=tabs('b',[...Object.keys(m),'Analisis']);
+if(m[s])return h+sect(m[s],[...L(m[s])].sort((a,b)=>b.tgl.localeCompare(a.tgl)),s);
+const sk=by(L('skill'),x=>x.nama,x=>+x.skor,1),M=[...L('match')].sort((a,b)=>a.tgl.localeCompare(b.tgl)),best=k=>M.length?Math.max(...M.map(x=>+x[k]||0)):'–';
+return h+'<br>'+chart('Rata-rata skor keterampilan',sk)+[...new Set(L('skill').map(x=>x.nama))].map(n=>chart('Tren '+esc(n),by(L('skill').filter(x=>x.nama===n),x=>x.tgl.slice(5),x=>+x.skor,1))).join('')+chart('Latihan per bulan',by(L('train'),x=>x.tgl.slice(0,7),()=>1))+chart('Akurasi shooting per bulan (%)',by(L('shot'),x=>x.tgl.slice(0,7),x=>x.masuk/x.coba*100,1))+chart('Poin per pertandingan',M.map(x=>[x.tgl.slice(5),+x.pts||0]))+[...new Set(L('fisik').filter(x=>x.nilai).map(x=>x.nama))].map(n=>chart('Tren '+n,by(L('fisik').filter(x=>x.nama===n&&x.nilai),x=>x.tgl.slice(5),x=>+x.nilai,1))).join('')+`<div class="c"><b>Rekor pertandingan</b><div>Poin ${best('pts')}, rebound ${best('reb')}, assist ${best('ast')}, steal ${best('stl')}</div></div>`},
+()=>{const s=tab.l||'Bahasa Inggris',f=a=>a.filter(x=>x.kat===s),m=f(L('materi')).sort((a,b)=>a.urut-b.urut);
+return tabs('l',['Bahasa Inggris','Bahasa Mandarin','AI & Teknologi'])+`<p class="mu">Peta belajar selesai: ${m.length?Math.round(m.filter(x=>x.status==='Selesai').length/m.length*100)+'%':'belum ada data'}</p>`+chart('Menit belajar',by(f(L('study')),x=>x.tgl.slice(5),x=>+x.dur))+sect('study',f(L('study')),'Sesi dan catatan')+sect('materi',m,'Peta dan perpustakaan materi')},
+()=>{const s=tab.z||'Ide',m={Ide:'idea',Proyek:'project',Pendapatan:'biz','Bisnis Keluarga':'family'},b=L('biz'),i=sum(b,'Pendapatan'),o=sum(b,'Pengeluaran');
+return tabs('z',Object.keys(m))+(s==='Pendapatan'?`<div class="c">Pendapatan ${rp(i)}<br>Pengeluaran ${rp(o)}<br><b>Keuntungan ${rp(i-o)}</b><br>Pendapatan berulang tercatat ${rp(sum(b.filter(x=>x.ulang==='Ya'),'Pendapatan'))}</div>`+chart('Keuntungan per bulan',by(b,x=>x.tgl.slice(0,7),x=>(x.jenis==='Pendapatan'?1:-1)*x.jml).map(([k,v])=>[k,v])):'')+sect(m[s],L(m[s]),s)},
+()=>{const mo=tab.mo||today().slice(0,7),a=L('trx').filter(x=>x.tgl.startsWith(mo)),i=sum(a,'Pemasukan'),o=sum(a,'Pengeluaran');
+return`<input type="month" data-k="mo" value="${mo}"><div class="c">Pemasukan ${rp(i)}<br>Pengeluaran ${rp(o)}<br>Arus kas ${rp(i-o)}<br>Total tabungan tercatat ${rp(sum(L('trx'),'Tabungan'))}</div>${L('budget').map(b=>{const u=sum(a.filter(x=>x.kat===b.kat),'Pengeluaran');return`<div class="c">${esc(b.kat)}: ${rp(u)} dari ${rp(b.jml)}${u>+b.jml?' <b>(melebihi anggaran)</b>':''}${bar(Math.min(100,u/b.jml*100))}</div>`}).join('')}`+chart('Arus kas bersih per bulan',by(L('trx').filter(x=>x.jenis!=='Tabungan'),x=>x.tgl.slice(0,7),x=>(x.jenis==='Pemasukan'?1:-1)*x.jml))+chart('Pengeluaran per kategori',by(a.filter(x=>x.jenis==='Pengeluaran'),x=>x.kat,x=>+x.jml))+sect('trx',a,'Transaksi')+sect('budget',L('budget'),'Anggaran')+sect('fgoal',L('fgoal'),'Target keuangan')},
+()=>`<p class="mu">Tersimpan di browser ini tanpa enkripsi atau kata sandi.</p><div class="row">${add('journal')}<input id="q" placeholder="Cari, lalu tekan Enter" value="${esc(q)}"></div><br>`+list('journal',L('journal').filter(x=>JSON.stringify(x).toLowerCase().includes(q)).sort((a,b)=>b.tgl.localeCompare(a.tgl))),
+()=>{const r=tab.r||'Mingguan',n={Harian:0,Mingguan:6,Bulanan:29,Tahunan:364}[r],a=from||ago(n),z=to||today(),c=tab.rc||'Semua',f=t=>L(t).filter(x=>{const d=t==='task'?x.tgl:x.tgl;return d>=a&&d<=z});
+const g=L('goal').filter(x=>c==='Semua'||x.kat===c),t=f('task').filter(x=>c==='Semua'||g.some(y=>y.id===x.goal)),done=g.filter(x=>x.status==='Selesai'&&x.doneAt>=a&&x.doneAt<=z);
+return tabs('r',['Harian','Mingguan','Bulanan','Tahunan'])+`<br><div class="row">Dari <input type="date" data-k="from" value="${a}"> sampai <input type="date" data-k="to" value="${z}"><select data-k="rc">${['Semua',...opts('cat')].map(x=>`<option ${x===c?'selected':''}>${esc(x)}</option>`).join('')}</select></div><p class="mu">Filter kategori berlaku untuk tujuan dan tugas terkait.</p><div class="c"><b>Tugas selesai:</b> ${t.filter(x=>x.done).length} dari ${t.length}<br><b>Pencapaian nyata:</b> ${done.map(x=>esc(x.nama)).join(', ')||'belum ada'}<br><b>Keuangan:</b> masuk ${rp(sum(f('trx'),'Pemasukan'))}, keluar ${rp(sum(f('trx'),'Pengeluaran'))}</div>`+['terukur','estimasi','dari tahapan','dari aktivitas terkait'].map(s=>chart('Tujuan saat ini, '+s+' (%)',g.map(x=>[x.nama.slice(0,10),...prog(x)]).filter(x=>x[2]===s&&x[1]!=null).map(x=>[x[0],x[1]]))).join('')+chart('Kebiasaan dilakukan per hari',by(L('habit').flatMap(h=>Object.keys(h.log||{})).filter(d=>d>=a&&d<=z),d=>d.slice(5),()=>1))+chart('Akurasi shooting (%)',by(f('shot'),x=>x.tgl.slice(5),x=>x.masuk/x.coba*100,1))+chart('Menit latihan',by(f('train'),x=>x.tgl.slice(5),x=>+x.dur))+chart('Menit belajar',by(f('study'),x=>x.tgl.slice(5),x=>+x.dur))},
+()=>{const s=S.set,C={cat:'Kategori tujuan',tcat:'Kategori tugas',hcat:'Kategori kebiasaan',fcat:'Kategori keuangan',skill:'Keterampilan basket'};
+return`<div class="c">Nama <input id="nm" value="${esc(s.name)}"> <button data-a="name">Simpan nama</button></div><div class="c row"><button data-a="theme">Tema ${s.theme==='dark'?'terang':'gelap'}</button><button data-a="notif">Pengingat dalam aplikasi: ${s.notif?'aktif':'mati'}</button></div><p class="mu">Pengingat hanya muncul di Dashboard saat aplikasi dibuka, bukan notifikasi HP.</p>${Object.entries(C).map(([k,l])=>`<div class="c"><b>${l}</b><div class="row">${s[k].map((x,i)=>`<button data-a="rmc" data-k="${k}" data-v="${i}">${esc(x)} ✕</button>`).join('')}<input id="in-${k}" placeholder="Nama baru"><button data-a="addc" data-k="${k}">Tambah</button></div></div>`).join('')}<div class="c"><b>Cadangan dan pemulihan</b><p class="mu">Ekspor: salin teks lalu simpan sebagai file. Impor: tempel teks cadangan atau pilih file.</p><textarea id="io" rows="5" style="width:100%"></textarea><div class="row"><button data-a="exp">Ekspor dan salin</button><button data-a="imp">Pulihkan dari teks</button><input type="file" id="file" accept=".json,.txt"></div></div><div class="c"><b>Privasi</b><div class="mu">Data hanya ada di browser ini. Tidak ada server, sinkronisasi antarperangkat, atau AI yang membacanya.</div><button data-a="wipe">Hapus seluruh data</button></div>`}];
+let page=+location.hash.slice(2)||0;
+function render(){document.documentElement.dataset.t=S.set.theme;if(!V[page])page=0;
+$('nav').innerHTML='<b>LIFE OS</b>'+PAGES.map((p,i)=>`<a href="#p${i}" class="${i===page?'on':''}">${p}</a>`).join('');
+$('#v').innerHTML=(ok?'':'<div class="c on">Penyimpanan tidak tersedia. Data akan hilang saat dimuat ulang.</div>')+`<h1>${page?PAGES[page]:'Halo'+(S.set.name?', '+esc(S.set.name):'')}</h1>`+V[page]()}
+onhashchange=()=>{page=+location.hash.slice(2)||0;q='';$('nav').classList.remove('open');render()};
+$('#m').onclick=()=>$('nav').classList.toggle('open');$('nav').onclick=()=>$('nav').classList.remove('open');
+function restore(txt){let d;try{d=JSON.parse(txt);if(!d||typeof d.d!=='object'||!d.set||!Object.values(d.d).every(a=>Array.isArray(a)&&a.every(x=>x&&/^[a-z0-9]+$/.test(x.id))))throw 0}catch(e){return alertBox('Berkas cadangan tidak valid.')}alertBox('Ganti seluruh data dengan cadangan ini?',()=>{S={d:d.d,set:{...blank().set,...d.set}};save();render()})}
+$('#v').onchange=e=>{const t=e.target,k=t.dataset.k;if(t.id==='file')return t.files[0]?.text().then(restore);if(t.id==='q'){q=t.value.toLowerCase()}else if(k==='from')from=t.value;else if(k==='to')to=t.value;else if(k)tab[k]=t.value;else return;render()};
+$('#v').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,t,i,k,v,d,pre}=b.dataset,o=t&&L(t).find(x=>x.id===i),s=S.set;
+if(a==='add')return form(t,null,pre?JSON.parse(pre):{});if(a==='edit')return form(t,i);
+if(a==='del')return alertBox('Hapus permanen data ini?',()=>{S.d[t]=L(t).filter(x=>x.id!==i);save();render()});
+if(a==='done'){if(t==='task')o.done=b.checked?today():'';else{o.status=b.checked?'Selesai':'Berjalan';o.doneAt=b.checked?today():''}}
+if(a==='move'){const x=L('task').find(x=>x.id===i);x.tgl=ago(-1)}
+if(a==='hab'){const h=L('habit').find(x=>x.id===i);h.log||={};h.log[d]?delete h.log[d]:h.log[d]=1}
+if(a==='tab'){tab[k]=v;if(k==='r')from=to=''}
+if(a==='arc')tab.ar=!tab.ar;
+if(a==='hide')s.hide=s.hide.includes(v)?s.hide.filter(x=>x!==v):[...s.hide,v];
+if(a==='name')s.name=$('#nm').value.trim();if(a==='theme')s.theme=s.theme==='dark'?'light':'dark';if(a==='notif')s.notif=!s.notif;
+if(a==='addc'){const n=$('#in-'+k).value.trim();if(n&&!s[k].includes(n))s[k].push(n)}
+if(a==='rmc')return alertBox('Hapus kategori ini? Catatan lama tidak ikut terhapus.',()=>{s[k].splice(v,1);save();render()});
+if(a==='exp'){const x=$('#io');x.value=JSON.stringify(S);x.select();navigator.clipboard?.writeText(x.value).then(()=>b.textContent='Tersalin',()=>b.textContent='Salin manual');return}
+if(a==='imp')return restore($('#io').value);
+if(a==='wipe')return alertBox('Hapus SELURUH data? Tidak bisa dibatalkan.',()=>{S=blank();save();render()});
+if(a==='sum'){dlg.innerHTML=`<p>Periksa sebelum dibagikan.</p><textarea rows="10" style="width:100%">${esc('Bantu evaluasi mingguan saya. Tujuan: '+(L('goal').map(g=>g.nama+' ('+(prog(g)[0]??'belum ada data')+')').join('; ')||'belum ada')+'. Tugas belum selesai: '+(L('task').filter(x=>!x.done).map(x=>x.nama).join('; ')||'tidak ada'))}</textarea><button id="n">Tutup</button>`;dlg.showModal();$('#n').onclick=()=>dlg.close();return}
+save();render()};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.storage?.persist?.();
+</script></html>
